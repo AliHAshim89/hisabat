@@ -458,7 +458,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='amt'){const n=
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.budget!==undefined){const c=get(t.dataset.budget);const id=c.id;delete c.id;c.budget=parseAmt(t.value);put('cat',id,c);render()}if(t.id==='devname'){const v=t.value.trim().slice(0,20);if(v)A.whoPick(v);else{DEV.name='';saveDev()}}});
 
 /* ---------- updates ---------- */
-const APP_V='1.6';
+const APP_V='1.7';
 async function checkUpdate(manual){if(location.protocol!=='https:'||/claude/.test(location.host))return;try{const j=await (await fetch('version.json?x='+Date.now(),{cache:'no-store'})).json();if(j.v&&j.v!==APP_V){showUpdate(j)}else if(manual)toast('عندك آخر نسخة ✓')}catch(e){if(manual)toast('ما اكو اتصال')}}
 function showUpdate(j){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);max-width:536px;margin:0 auto;background:var(--accent);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;z-index:70;box-shadow:0 10px 24px rgba(0,0,0,.25)';d.innerHTML=`<div style="flex:1"><b>نسخة جديدة ${esc(j.v)}</b><div class="small" style="opacity:.9">${esc(j.note||'تحسينات جديدة')}</div></div><button data-act="doUpdate" style="background:#fff;color:var(--accent);border-radius:12px;padding:9px 14px;font-weight:800">تحديث</button>`;document.body.appendChild(d)}
 A.doUpdate=async()=>{try{for(const k of await caches.keys())await caches.delete(k);const rs=navigator.serviceWorker?await navigator.serviceWorker.getRegistrations():[];for(const r of rs)await r.update()}catch(e){}location.reload()};
@@ -472,7 +472,7 @@ askWho();
 if(pinHash())showLock('unlock');
 syncNow();
 checkUpdate();
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|claudeusercontent/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude|claudeusercontent/.test(location.host))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 </script>
 </body>
 </html>
