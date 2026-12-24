@@ -143,6 +143,17 @@ nav.bottom button .i{font-size:22px;line-height:1}
 .srow{display:grid;grid-template-columns:1.2fr 1fr 1.1fr 30px;gap:6px;align-items:center;margin-bottom:6px}
 .srow input{width:100%;padding:9px 8px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);min-width:0}
 .srow b{font-size:14px}
+.badge{position:absolute;margin-top:-4px;margin-inline-start:26px;background:var(--out);color:#fff;font-size:10px;border-radius:99px;padding:0 5px;line-height:16px;min-width:16px}
+.badge:empty{display:none}
+nav.bottom button{position:relative}
+.lrow{display:grid;grid-template-columns:1.6fr 1fr auto;gap:8px;align-items:center}
+.litem{padding:10px 0;border-bottom:1px solid var(--border)}
+.litem:last-child{border-bottom:0}
+.litem .lt{display:flex;align-items:center;gap:4px;margin-bottom:8px}
+.litem .lt b{font-size:16px}
+.litem .lx{margin-inline-start:auto;color:var(--muted);font-size:16px;padding:4px 8px}
+.litem .lb{display:grid;grid-template-columns:1fr auto;gap:8px}
+.litem .lb input{padding:10px;border-radius:12px;border:1.5px solid var(--border);background:var(--bg);text-align:center;min-width:0}
 /* lock */
 #lock{position:fixed;inset:0;background:var(--bg);z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
 #lock.show{display:flex}
@@ -184,7 +195,7 @@ nav.bottom button .i{font-size:22px;line-height:1}
   <button data-act="go" data-v="home" id="nav-home"><span class="i">🏠</span>الرئيسية</button>
   <button data-act="go" data-v="records" id="nav-records"><span class="i">📋</span>السجل</button>
   <div><button class="fab" data-act="add" id="fab" aria-label="إضافة"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
-  <button data-act="sub" data-v="report" id="nav-report"><span class="i">📈</span>التقرير</button>
+  <button data-act="go" data-v="list" id="nav-list"><span class="i">🛒</span>الطلبات<b class="badge" id="lbadge"></b></button>
   <button data-act="go" data-v="more" id="nav-more"><span class="i">☰</span>المزيد</button>
 </div></nav>
 <div class="overlay" id="ov" data-act="closeSheet"></div>
@@ -270,9 +281,9 @@ function applyTheme(){document.body.dataset.theme=DEV.theme;const tc={1:'#0f5f5a
 function syncChip(){let cls='',t='على الجهاز فقط';if(CFG){if(SYNC.state==='busy'){cls='busy';t='يحدّث...'}else if(SYNC.state==='err'){cls='err';t='ما اكو اتصال'}else{cls='ok';t=SYNC.at?'محدّث':'مربوط'}}return `<button class="syncchip" data-act="sub" data-v="sync"><span class="dot ${cls}"></span>${t}</button>`}
 function header(title,back){return `<div class="top">${back?'<button class="back" data-act="back">→</button>':''}<h1>${title}</h1>${syncChip()}</div>`}
 function render(){applyTheme();let h='';
- if(S.view==='home')h=renderHome();else if(S.view==='records')h=renderRecords();else h=S.sub?renderSub():renderMore();
+ if(S.view==='home')h=renderHome();else if(S.view==='records')h=renderRecords();else if(S.view==='list')h=renderList();else h=S.sub?renderSub():renderMore();
  $('#app').innerHTML=h;
- ['home','records'].forEach(v=>$('#nav-'+v).classList.toggle('on',S.view===v));$('#nav-more').classList.toggle('on',S.view==='more'&&S.sub!=='report');$('#nav-report').classList.toggle('on',S.view==='more'&&S.sub==='report');
+ ['home','records'].forEach(v=>$('#nav-'+v).classList.toggle('on',S.view===v));$('#nav-more').classList.toggle('on',S.view==='more');$('#nav-list').classList.toggle('on',S.view==='list');const lc=list('litem').filter(x=>!x.bought).length;$('#lbadge').textContent=lc?lc:'';
  $('#fab').classList.toggle('hide',S.view==='home'&&+DEV.theme===2);
 }
 function monthNav(key){return `<div class="monthnav"><button data-act="month" data-k="${key}" data-d="-1">›</button><b>${monthName(S[key])}</b><button data-act="month" data-k="${key}" data-d="1" ${S[key]>=thisMonth()?'style="visibility:hidden"':''}>‹</button></div>`}
@@ -302,7 +313,7 @@ function renderRecords(){let h=header('السجل');h+=monthNav('recMonth');h+=`
  const groups={};es.forEach(e=>{(groups[e.date]=groups[e.date]||[]).push(e)});
  h+='<div class="card" style="padding-top:4px">';for(const d of Object.keys(groups)){const g=groups[d];const net=g.reduce((s,e)=>s+(e.type==='in'?e.amount:-e.amount),0);h+=`<div class="dayh"><span>${dayLabel(d)}</span><span class="num">${net>=0?'+':'−'}${fmt(Math.abs(net))}</span></div>`+g.map(entryRow).join('')}h+='</div>';return h}
 function renderMore(){const st=monthStats(thisMonth());const debts=list('debt').filter(d=>!d.paid);const owe=debts.filter(d=>d.dir==='them').reduce((s,d)=>s+d.amount,0),owed=debts.filter(d=>d.dir==='me').reduce((s,d)=>s+d.amount,0);
- const tiles=[['debts','🤝','الديون',`لك ${fmt(owed)} · عليك ${fmt(owe)}`],['plan','🎯','خطة الشهر','الميزانية والثوابت والمتغيرات'],['items','🛒','أغراض المسواق','إضافة وحذف أغراض'],['fixed','📌','المصاريف الثابتة','تسجيل بضغطة'],['report','📈','تقرير الشهر','مقارنة بالشهر الماضي'],['cats','🏷️','الأصناف','إضافة وتعديل'],['settings','⚙️','الإعدادات','الثيمات والرمز'],['sync','🔄','المزامنة والمشاركة',CFG?'مربوط':'غير مربوط بعد']];
+ const tiles=[['debts','🤝','الديون',`لك ${fmt(owed)} · عليك ${fmt(owe)}`],['report','📈','تقرير الشهر','مقارنة وربح الحارثية'],['plan','🎯','خطة الشهر','الميزانية والثوابت والمتغيرات'],['items','🛒','أغراض المسواق','إضافة وحذف أغراض'],['fixed','📌','المصاريف الثابتة','تسجيل بضغطة'],['report','📈','تقرير الشهر','مقارنة بالشهر الماضي'],['cats','🏷️','الأصناف','إضافة وتعديل'],['settings','⚙️','الإعدادات','الثيمات والرمز'],['sync','🔄','المزامنة والمشاركة',CFG?'مربوط':'غير مربوط بعد']];
  return header('المزيد')+`<div class="tiles">${tiles.map(([v,i,t,s])=>`<button class="tile" data-act="sub" data-v="${v}"><div class="ti">${i}</div><b>${t}</b><span>${s}</span></button>`).join('')}</div>`}
 function renderSub(){const f={debts:renderDebts,budget:renderPlan,plan:renderPlan,items:renderItems,fixed:renderFixed,report:renderReport,cats:renderCats,settings:renderSettings,sync:renderSync}[S.sub];return f?f():''}
 function renderDebts(){const ds=list('debt').sort((a,b)=>(b.date||'').localeCompare(a.date||''));const open=ds.filter(d=>!d.paid),done=ds.filter(d=>d.paid);const owed=open.filter(d=>d.dir==='me').reduce((s,d)=>s+d.amount,0),owe=open.filter(d=>d.dir==='them').reduce((s,d)=>s+d.amount,0);
@@ -322,6 +333,13 @@ function renderPlan(){const m=S.planMonth,P=planCalc(m),st=P.st;let h=header('خ
  const flexLim=P.flex.reduce((s,c)=>s+(c.budget||0),0);
  h+=`<div class="card"><h3>🎯 المتغيرات (هنا نقتصد)</h3><p class="small muted" style="margin-top:0">حط حد لكل واحد. ينبهك من تقرب تخلصه.${P.total&&flexLim>P.flexAvail?` <b class="out-c">مجموع الحدود (${fmt(flexLim)}) أكثر من الباقي (${fmt(P.flexAvail)}).</b>`:''}</p>${P.flex.map(c=>row(c,'flex')).join('')||empty('🎯','ما اكو متغيرات')}</div>`;
  h+=`<p class="small muted">تگدر تغير أي صنف بين ثابت ومتغير من المزيد ← الأصناف.</p>`;return h}
+function renderList(){const all=list('litem');const open=all.filter(x=>!x.bought).sort((a,b)=>(a.at||0)-(b.at||0));const done=all.filter(x=>x.bought).sort((a,b)=>(b.boughtAt||0)-(a.boughtAt||0));const sec=S.lsec||SHOP_SECS[0][0];
+ let h=header('طلبات البيت');
+ h+=`<div class="card"><h3>➕ ضيف طلب</h3><div class="lrow"><input class="field" id="lname" list="allitems" placeholder="الغرض، مثلاً: طماطة" style="margin:0"><input class="field" id="lqty" placeholder="الكمية" style="margin:0"><button class="btn sm" data-act="laddTyped">ضيف</button></div><datalist id="allitems">${SHOP_SECS.flatMap(s=>shopItems(s[0])).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+ <div class="chiprow" style="margin-top:10px">${SHOP_SECS.map(s=>`<button class="pill ${sec===s[0]?'pon':''}" data-act="lsec" data-v="${esc(s[0])}">${s[1]} ${esc(s[0])}</button>`).join('')}</div><div class="cats">${shopItems(sec).map(n=>`<button class="${open.find(x=>x.name===n)?'on':''}" data-act="lquick" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>`;
+ h+=`<div class="card"><h3 style="display:flex;justify-content:space-between">📝 المطلوب <span class="small muted">${open.length} غرض</span></h3>${open.length?open.map(x=>`<div class="litem"><div class="lt"><b>${esc(x.name)}</b>${x.qty?`<span class="muted small"> · ${esc(x.qty)}</span>`:''}${x.by?`<span class="tag">${esc(x.by)}</span>`:''}<button class="lx" data-act="ldel" data-id="${x.id}">✕</button></div><div class="lb"><input inputmode="numeric" class="num" placeholder="السعر" value="${x.price?fmt(x.price):''}" data-lprice="${x.id}"><button class="btn sm" data-act="lbuy" data-id="${x.id}">✓ اشتريتها</button></div></div>`).join(''):empty('🛒','ما اكو طلبات. ضيف الأغراض من فوك.')}</div>`;
+ if(done.length)h+=`<div class="card"><h3 style="display:flex;justify-content:space-between">✅ انشرت <button class="small" style="color:var(--accent)" data-act="lclear">مسح المشتراة</button></h3>${done.map(x=>`<div class="row" style="opacity:.75"><div class="mid"><b>${esc(x.name)}${x.qty?` · ${esc(x.qty)}`:''}</b><span>${x.boughtBy?esc(x.boughtBy)+' · ':''}${x.boughtAt?dayLabel(new Date(x.boughtAt).toISOString().slice(0,10)):''}</span></div><div class="amt out-c">${money(x.price)}</div><button class="small" style="color:var(--accent);margin-inline-start:8px" data-act="lundo" data-id="${x.id}">↩</button></div>`).join('')}<div class="small muted" style="margin-top:8px">المجموع: ${money(done.reduce((s,x)=>s+(x.price||0),0))} د.ع · كل غرض انسجل بالمصاريف تحت مسواق.</div></div>`;
+ return h}
 function renderItems(){return header('أغراض المسواق',1)+`<p class="small muted">اضغط ✕ حتى تشيل غرض، أو ضيف غرض جديد لأي قسم.</p>`+SHOP_SECS.map(s=>`<div class="card"><h3>${s[1]} ${esc(s[0])}</h3><div class="cats">${shopItems(s[0]).map(n=>`<button data-act="ihide" data-s="${esc(s[0])}" data-v="${esc(n)}">${esc(n)} ✕</button>`).join('')}</div><div class="hstack"><input class="field" placeholder="غرض جديد" data-newin="${esc(s[0])}" style="margin:0"><button class="btn sm" data-act="iadd" data-v="${esc(s[0])}">إضافة</button></div></div>`).join('')}
 function fixedDone(f){const m=thisMonth();return entries().some(e=>e.fixed===f.id&&(e.date||'').slice(0,7)===m)}
 function renderFixed(){const fs=list('fixed');const pending=fs.filter(f=>!fixedDone(f));return header('المصاريف الثابتة',1)+`<p class="small muted">مثل الإيجار والمولدة والإنترنت. كل شهر تسجلها بضغطة وحدة.</p>${pending.length>1?`<button class="btn" data-act="fixedAll">سجّل الكل لهذا الشهر (${pending.length})</button>`:''}<div class="card" style="margin-top:14px">${fs.length?fs.map(f=>{const done=fixedDone(f);const c=cat(f.cat);return `<div class="row"><button class="ico" data-act="fixedEdit" data-id="${f.id}">${c.icon}</button><button class="mid" style="text-align:start" data-act="fixedEdit" data-id="${f.id}"><b>${esc(f.name)}</b><span>${esc(c.name)} · ${money(f.amount)} د.ع</span></button>${done?'<span class="small in-c" style="font-weight:700">✓ مسجّل</span>':`<button class="btn sm" data-act="fixedDo" data-id="${f.id}">سجّل</button>`}</div>`}).join(''):empty('📌','ما اكو مصاريف ثابتة بعد')}</div><button class="btn sec" data-act="fixedEdit">+ إضافة مصروف ثابت</button>`}
@@ -448,7 +466,7 @@ async function syncNow(){if(!CFG||syncing||!navigator.onLine&&navigator.onLine!=
    for(let i=0;i<body.length;i+=500){const r=await fetch(base+'?on_conflict=space,id',{method:'POST',headers:Object.assign(hdrs(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(body.slice(i,i+500))});if(!r.ok)throw new Error('push '+r.status+' '+(await r.text()).slice(0,120))}
    sent.forEach(id=>{if(DB[id]&&body.find(b=>b.id===id).updated_at===DB[id].updated_at)DIRTY.delete(id)});persist()}
   SYNC.last=maxAt;SYNC.at=Date.now();SYNC.state='ok';SYNC.msg='';LS.set('hb_sync',SYNC);
-  if(changed&&!$('#sheet').classList.contains('open')){render();askWho()}else refreshChip();
+  if(changed&&!$('#sheet').classList.contains('open')&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))){render();askWho()}else refreshChip();
  }catch(e){SYNC.state='err';SYNC.msg=String(e.message||e);LS.set('hb_sync',SYNC);refreshChip()}finally{syncing=false}}
 function refreshChip(){const c=document.querySelector('.syncchip');if(c)c.outerHTML=syncChip();if(S.sub==='sync'&&!$('#sheet').classList.contains('open'))render()}
 setInterval(()=>{if(!document.hidden)syncNow()},15000);
@@ -495,6 +513,15 @@ const A={
  fixedAll(){const ps=list('fixed').filter(f=>!fixedDone(f));ps.forEach(recordFixed);toast('تم تسجيل '+ps.length+' ✓');render()},
  ihide(v,el){const sec=el.dataset.s;const ex=list('item').find(x=>x.sec===sec&&x.name===v);if(ex)remove(ex.id);const base=(SHOP_SECS.find(s=>s[0]===sec)||[0,0,''])[2].split('،');if(base.includes(v))put('itemhide','h_'+pid(sec+'|'+v),{name:sec+'|'+v});render()},
  iadd(v){const i=document.querySelector(`[data-newin="${CSS.escape(v)}"]`);const n=(i.value||'').trim().slice(0,30);if(!n)return;const hid=list('itemhide').find(x=>x.name===v+'|'+n);if(hid)remove(hid.id);else if(!shopItems(v).includes(n))put('item',uid('i'),{name:n,sec:v});toast('انضاف ✓');render()},
+ lsec(v){S.lsec=v;render()},
+ lquick(v){const ex=list('litem').find(x=>!x.bought&&x.name===v);if(ex){remove(ex.id)}else put('litem',uid('l'),{name:v,qty:'',price:0,bought:false,by:DEV.name||'',at:Date.now()});render()},
+ laddTyped(){const n=($('#lname').value||'').trim().slice(0,40),q=($('#lqty').value||'').trim().slice(0,20);if(!n){toast('اكتب الغرض');return}put('litem',uid('l'),{name:n,qty:q,price:0,bought:false,by:DEV.name||'',at:Date.now()});toast('انضاف ✓');render();setTimeout(()=>{const i=$('#lname');if(i)i.focus()},50)},
+ ldel(_,el){remove(el.dataset.id);render()},
+ lbuy(_,el){const id=el.dataset.id;const inp=document.querySelector(`[data-lprice="${id}"]`);const x=get(id);if(!x)return;const p=parseAmt(inp?inp.value:x.price);if(!p){toast('اكتب السعر أول');if(inp)inp.focus();return}const eid=uid('e');
+  put('entry',eid,{type:'out',amount:p,cat:'c_out_market',note:x.name+(x.qty?' '+x.qty:''),date:today(),ts:new Date().toISOString(),by:DEV.name||'',fixed:'',items:[{n:x.name,q:x.qty||'',p}],mode:'detail',litem:id});
+  delete x.id;put('litem',id,Object.assign(x,{price:p,bought:true,entry:eid,boughtAt:Date.now(),boughtBy:DEV.name||''}));toast('انسجل بالمصاريف ✓');render()},
+ lundo(_,el){const id=el.dataset.id;const x=get(id);if(!x)return;if(x.entry)remove(x.entry);delete x.id;put('litem',id,Object.assign(x,{bought:false,entry:'',boughtAt:0}));toast('رجع للطلبات، وانشال من المصاريف');render()},
+ lclear(){list('litem').filter(x=>x.bought).forEach(x=>remove(x.id));render()},
  catTab(v){S.catTab=v;render()},
  catEdit(_,el){catSheet(el.dataset.id)},
  cgroup(v,el){S.form.group=v;el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
@@ -528,12 +555,13 @@ const A={
 };
 function recordFixed(f){put('entry',uid('e'),{type:'out',amount:f.amount,cat:f.cat,note:f.name,date:today(),ts:new Date().toISOString(),by:DEV.name||'',fixed:f.id})}
 function copy(t,msg){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(msg)).catch(()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(msg)}catch(e){}ta.remove()})}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='lname'||e.target.id==='lqty')){e.preventDefault();if(e.target.id==='lname'){const q=$('#lqty');if(q)q.focus()}else A.laddTyped()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f){e.preventDefault();f(el.dataset.v,el)}});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.plan){const n=parseAmt(t.value);t.value=n?fmt(n):'';return}if(t.dataset&&t.dataset.si!==undefined&&S.form&&S.form.items){const x=S.form.items[+t.dataset.si];if(x){if(t.dataset.sf==='p'){const n=parseAmt(t.value);x.p=n;t.value=n?fmt(n):''}else x.q=t.value}syncShopAmt();return}if(t.id==='amt'){const n=parseAmt(t.value);t.value=n?fmt(n):''}if(t.dataset&&t.dataset.budget!==undefined){const n=parseAmt(t.value);t.value=n?fmt(n):''}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.plan){put('plan','plan_'+t.dataset.plan,{month:t.dataset.plan,total:parseAmt(t.value)});render();return}if(t.dataset&&t.dataset.budget!==undefined){const c=get(t.dataset.budget);const id=c.id;delete c.id;c.budget=parseAmt(t.value);put('cat',id,c);render()}if(t.id==='devname'){const v=t.value.trim().slice(0,20);if(v)A.whoPick(v);else{DEV.name='';saveDev()}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.lprice!==undefined){const n=parseAmt(t.value);t.value=n?fmt(n):'';return}if(t.dataset&&t.dataset.plan){const n=parseAmt(t.value);t.value=n?fmt(n):'';return}if(t.dataset&&t.dataset.si!==undefined&&S.form&&S.form.items){const x=S.form.items[+t.dataset.si];if(x){if(t.dataset.sf==='p'){const n=parseAmt(t.value);x.p=n;t.value=n?fmt(n):''}else x.q=t.value}syncShopAmt();return}if(t.id==='amt'){const n=parseAmt(t.value);t.value=n?fmt(n):''}if(t.dataset&&t.dataset.budget!==undefined){const n=parseAmt(t.value);t.value=n?fmt(n):''}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lprice){const x=get(t.dataset.lprice);if(x){const id=x.id;delete x.id;x.price=parseAmt(t.value);put('litem',id,x)}return}if(t.dataset&&t.dataset.plan){put('plan','plan_'+t.dataset.plan,{month:t.dataset.plan,total:parseAmt(t.value)});render();return}if(t.dataset&&t.dataset.budget!==undefined){const c=get(t.dataset.budget);const id=c.id;delete c.id;c.budget=parseAmt(t.value);put('cat',id,c);render()}if(t.id==='devname'){const v=t.value.trim().slice(0,20);if(v)A.whoPick(v);else{DEV.name='';saveDev()}}});
 
 /* ---------- updates ---------- */
-const APP_V='2.0';
+const APP_V='2.1';
 async function checkUpdate(manual){if(location.protocol!=='https:'||/claude/.test(location.host))return;try{const j=await (await fetch('version.json?x='+Date.now(),{cache:'no-store'})).json();if(j.v&&j.v!==APP_V){showUpdate(j)}else if(manual)toast('عندك آخر نسخة ✓')}catch(e){if(manual)toast('ما اكو اتصال')}}
 function showUpdate(j){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);max-width:536px;margin:0 auto;background:var(--accent);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;z-index:70;box-shadow:0 10px 24px rgba(0,0,0,.25)';d.innerHTML=`<div style="flex:1"><b>نسخة جديدة ${esc(j.v)}</b><div class="small" style="opacity:.9">${esc(j.note||'تحسينات جديدة')}</div></div><button data-act="doUpdate" style="background:#fff;color:var(--accent);border-radius:12px;padding:9px 14px;font-weight:800">تحديث</button>`;document.body.appendChild(d)}
 A.doUpdate=async()=>{try{for(const k of await caches.keys())await caches.delete(k);const rs=navigator.serviceWorker?await navigator.serviceWorker.getRegistrations():[];for(const r of rs)await r.update()}catch(e){}location.reload()};
