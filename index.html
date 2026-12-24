@@ -233,7 +233,7 @@ const DEFAULT_CATS=[
  ['c_out_clothes','out','👕','ملابس','','ثاني',''],
  ['c_out_other','out','📦','أخرى','','ثاني','']];
 const CAT_META=Object.fromEntries(DEFAULT_CATS.map((c,i)=>[c[0],{group:c[5],plan:c[6],order:i}]));
-const GROUP_ORDER=['الرواتب','الشغل','البرج','البيت','الأطفال','المصروف الشخصي','ثاني'];
+const GROUP_ORDER=['الرواتب','الشغل','البيت','الأطفال','المصروف الشخصي','البرج','ثاني'];
 function seed(){let n=0;DEFAULT_CATS.forEach((c,i)=>{if(DB[c[0]])return;DB[c[0]]={id:c[0],kind:'cat',data:{type:c[1],icon:c[2],name:c[3],desc:c[4],order:i,budget:0,group:c[5],plan:c[6]},deleted:false,updated_at:1};DIRTY.add(c[0]);n++});if(n)persist()}
 seed();
 
