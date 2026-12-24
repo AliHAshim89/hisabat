@@ -96,11 +96,12 @@ input,select,textarea{font-family:inherit;font-size:16px;color:var(--text)}
 .seg.big button.on.out{background:var(--out);color:#fff}
 /* nav */
 nav.bottom{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:20}
-nav.bottom .in{max-width:560px;width:100%;display:grid;grid-template-columns:1fr 1fr 84px 1fr;align-items:center}
+nav.bottom .in{max-width:560px;width:100%;display:grid;grid-template-columns:1fr 1fr 88px 1fr 1fr;align-items:center}
 nav.bottom button{padding:10px 0 12px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
 nav.bottom button.on{color:var(--accent);font-weight:700}
 nav.bottom button .i{font-size:22px;line-height:1}
-.fab{width:66px;height:66px;border-radius:50%;background:var(--fab);color:#fff;font-size:36px;font-weight:400;box-shadow:0 10px 24px rgba(0,0,0,.25);display:grid;place-items:center;margin:-30px auto 0;border:5px solid var(--bg)}
+.fab{width:68px;height:68px;border-radius:50%;background:var(--fab);color:#fff;box-shadow:0 10px 24px rgba(0,0,0,.25);display:grid;place-items:center;margin:-30px auto 0;border:5px solid var(--bg)}
+.fab svg{width:30px;height:30px;display:block}
 .fab.hide{visibility:hidden}
 /* tiles */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -174,7 +175,8 @@ nav.bottom button .i{font-size:22px;line-height:1}
 <nav class="bottom"><div class="in">
   <button data-act="go" data-v="home" id="nav-home"><span class="i">🏠</span>الرئيسية</button>
   <button data-act="go" data-v="records" id="nav-records"><span class="i">📋</span>السجل</button>
-  <div><button class="fab" data-act="add" id="fab" aria-label="إضافة">+</button></div>
+  <div><button class="fab" data-act="add" id="fab" aria-label="إضافة"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <button data-act="sub" data-v="report" id="nav-report"><span class="i">📈</span>التقرير</button>
   <button data-act="go" data-v="more" id="nav-more"><span class="i">☰</span>المزيد</button>
 </div></nav>
 <div class="overlay" id="ov" data-act="closeSheet"></div>
@@ -249,7 +251,7 @@ function header(title,back){return `<div class="top">${back?'<button class="back
 function render(){applyTheme();let h='';
  if(S.view==='home')h=renderHome();else if(S.view==='records')h=renderRecords();else h=S.sub?renderSub():renderMore();
  $('#app').innerHTML=h;
- ['home','records','more'].forEach(v=>$('#nav-'+v).classList.toggle('on',S.view===v));
+ ['home','records'].forEach(v=>$('#nav-'+v).classList.toggle('on',S.view===v));$('#nav-more').classList.toggle('on',S.view==='more'&&S.sub!=='report');$('#nav-report').classList.toggle('on',S.view==='more'&&S.sub==='report');
  $('#fab').classList.toggle('hide',S.view==='home'&&+DEV.theme===2);
 }
 function monthNav(key){return `<div class="monthnav"><button data-act="month" data-k="${key}" data-d="-1">›</button><b>${monthName(S[key])}</b><button data-act="month" data-k="${key}" data-d="1" ${S[key]>=thisMonth()?'style="visibility:hidden"':''}>‹</button></div>`}
@@ -296,7 +298,7 @@ function renderSettings(){const hasPin=!!pinHash();const th=[[1,'أخضر','#0f7
  <div class="card"><h3>🔒 رمز الدخول</h3><p class="small muted" style="margin-top:0">${hasPin?'الرمز مفعّل. نفس الرمز على كل أجهزة البيت.':'ما اكو رمز. حط رمز من 4 أرقام حتى ينقفل البرنامج.'}</p><div class="hstack"><button class="btn sm" data-act="pinSet">${hasPin?'غيّر الرمز':'حط رمز'}</button>${hasPin?'<button class="btn sm sec" data-act="pinOff">شيل الرمز</button>':''}</div></div>
  <div class="card"><h3>👤 مين يستخدم هذا الجهاز</h3><p class="small muted" style="margin-top:0">الاسم يطلع جنب كل حركة تسجلها من هذا الجهاز.</p><div class="hstack" style="margin-bottom:10px">${people().map(n=>`<button class="btn sm ${DEV.name===n?'':'sec'}" data-act="whoPick" data-v="${n}">${n}</button>`).join('')}</div><input class="field" id="devname" placeholder="أو اكتب اسمك" value="${esc(DEV.name)}"></div>
  <div class="card"><h3>💾 نسخة احتياطية</h3><div class="hstack"><button class="btn sm sec" data-act="export">تنزيل نسخة</button><button class="btn sm sec" data-act="import">رجّع من نسخة</button></div><input type="file" id="impfile" accept=".json" style="display:none"></div>
- <p class="small muted" style="text-align:center">حسابات البيت · نسخة 1.4</p>`}
+ <p class="small muted" style="text-align:center">حسابات البيت · نسخة 1.5</p>`}
 const SQL=`-- حسابات البيت: جدول المزامنة
 create table if not exists public.hb_items (
   space text not null,
@@ -439,8 +441,10 @@ const A={
   CFG={u:u.replace(/\/+$/,''),k,s:randCode(24)};try{const r=await fetch(CFG.u+'/rest/v1/hb_items?select=id&limit=1',{headers:hdrs()});if(!r.ok){const t=await r.text();CFG=null;toast(r.status===404||/hb_items/.test(t)?'شغّل كود SQL أول':'المفتاح مو صحيح');return}}catch(e){CFG=null;toast('ما اكو اتصال');return}
   LS.set('hb_cfg',CFG);SYNC={last:null,at:0};LS.set('hb_sync',SYNC);Object.keys(DB).forEach(id=>DIRTY.add(id));persist();toast('تم الربط ✓');render();syncNow()},
  syncNow(){syncNow()},
- async joinClip(){let v='';try{v=await navigator.clipboard.readText()}catch(e){}const m=(v||'').match(/join=([\w-]+)/);if(!m){A.sub('sync');setTimeout(()=>{const i=$('#joinurl');if(i){i.scrollIntoView();i.focus()}toast('الصق الرابط هنا')},200);return}location.hash='join='+m[1];readJoin();if(CFG){render();syncNow()}},
- joinPaste(){const v=$('#joinurl').value.trim();const m=v.match(/join=([\w-]+)/);if(!m){toast('الرابط مو صحيح');return}location.hash='join='+m[1];readJoin();if(CFG){render();syncNow()}else toast('الرابط مو صحيح')},
+ async joinClip(){let v='';try{v=await navigator.clipboard.readText()}catch(e){}
+  openSheet(`<h2>لصق رابط الربط</h2><p class="small muted">اضغط بالخانة ضغطة طويلة واختار «لصق»، وبعدها اضغط ربط.</p><input class="field" id="joinurl" dir="ltr" placeholder="https://...#join=..." value="${esc(/join=/.test(v)?v:'')}"><button class="btn" data-act="joinPaste">ربط</button>`);setTimeout(()=>{const i=$('#joinurl');if(i)i.focus()},300)},
+ async joinClipOld(){let v='';try{v=await navigator.clipboard.readText()}catch(e){}const m=(v||'').match(/join=([\w-]+)/);if(!m){A.sub('sync');setTimeout(()=>{const i=$('#joinurl');if(i){i.scrollIntoView();i.focus()}toast('الصق الرابط هنا')},200);return}location.hash='join='+m[1];readJoin();if(CFG){render();syncNow()}},
+ joinPaste(){const v=$('#joinurl').value.trim();const m=v.match(/join=([\w-]+)/);if(!m){toast('الرابط مو صحيح');return}location.hash='join='+m[1];readJoin();if(CFG){closeSheet();render();syncNow().then(()=>{render();askWho()})}else toast('الرابط مو صحيح')},
  share(){const l=joinLink();const text='رابط حسابات البيت، افتحيه من Safari:\n'+l;if(navigator.share)navigator.share({title:'حسابات البيت',text}).catch(()=>{});else copy(l,'انسخ الرابط ✓')},
  unlink(){openSheet(`<h2>تفك الربط من هذا الجهاز؟</h2><p class="small muted">البيانات تبقى بالقاعدة وبالجهاز الثاني. تقدر ترجع تربط بنفس الرابط.</p><div class="hstack"><button class="btn danger" data-act="unlinkYes">فك الربط</button><button class="btn sec" data-act="closeSheet">لا</button></div>`)},
  whoType(){const v=$('#whoname').value.trim().slice(0,20);if(!v){toast('اكتب الاسم');return}A.whoPick(v)},
