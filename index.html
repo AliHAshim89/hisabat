@@ -399,8 +399,9 @@ function renderSettings(){const hasPin=!!pinHash();const th=[[1,'أخضر','#0f7
  return header('الإعدادات',1)+`<div class="card"><h3>الثيم (لهذا الجهاز)</h3><div class="themes">${th.map(([n,t,a,s,bg])=>`<button class="${+DEV.theme===n?'on':''}" data-act="theme" data-v="${n}"><div class="pv" style="background:${bg}"><i style="background:${a}"></i><u style="background:${s}"></u></div><b>${t}</b></button>`).join('')}</div></div>
  <div class="card"><h3>🔒 رمز الدخول</h3><p class="small muted" style="margin-top:0">${hasPin?'الرمز مفعّل. نفس الرمز على كل أجهزة البيت.':'ما اكو رمز. حط رمز من 4 أرقام حتى ينقفل البرنامج.'}</p><div class="hstack"><button class="btn sm" data-act="pinSet">${hasPin?'غيّر الرمز':'حط رمز'}</button>${hasPin?'<button class="btn sm sec" data-act="pinOff">شيل الرمز</button>':''}</div></div>
  <div class="card"><h3>👤 مين يستخدم هذا الجهاز</h3><p class="small muted" style="margin-top:0">الاسم يطلع جنب كل حركة تسجلها من هذا الجهاز.</p><div class="hstack" style="margin-bottom:10px">${people().map(n=>`<button class="btn sm ${DEV.name===n?'':'sec'}" data-act="whoPick" data-v="${n}">${n}</button>`).join('')}</div><input class="field" id="devname" placeholder="أو اكتب اسمك" value="${esc(DEV.name)}"></div>
+ ${NATIVE&&window.Android.setTone?`<div class="card"><h3>🔔 نغمة الطلب المستعجل</h3><p class="small muted" style="margin-top:0">تدق على صوت المنبه بالتليفون، فإذا تريدها أعلى ارفع صوت المنبه. اضغط على النغمة حتى تسمعها.</p><div class="cats">${[['bell','🔔 جرس'],['siren','🚨 صفارة'],['beeps','📟 تنبيه سريع'],['chime','🎵 دينگ دونگ'],['alarm','⏰ منبه التليفون']].map(([v,t])=>`<button class="${toneNow()===v?'on':''}" data-act="tone" data-v="${v}">${t}</button>`).join('')}</div></div>`:''}
  <div class="card"><h3>💾 نسخة احتياطية</h3><div class="hstack"><button class="btn sm sec" data-act="export">تنزيل نسخة</button><button class="btn sm sec" data-act="import">رجّع من نسخة</button></div><input type="file" id="impfile" accept=".json" style="display:none"></div>
- <div class="card"><h3>🔄 التحديثات</h3><p class="small muted" style="margin-top:0">التحديث يوصل من داخل التطبيق: من تنزل نسخة جديدة يطلع شريط فوك، تضغط تحديث وخلص.</p><button class="btn sm sec" data-act="checkUpd">تحقق من التحديث</button></div><p class="small muted" style="text-align:center">حسابات البيت · نسخة ${APP_V}${IN_WV?` · تطبيق الأندرويد: ${{1:'1.1',2:'1.1',3:'2.0',4:'2.1'}[apkVer()]||apkVer()}`:''}</p>`}
+ <div class="card"><h3>🔄 التحديثات</h3><p class="small muted" style="margin-top:0">التحديث يوصل من داخل التطبيق: من تنزل نسخة جديدة يطلع شريط فوك، تضغط تحديث وخلص.</p><button class="btn sm sec" data-act="checkUpd">تحقق من التحديث</button></div><p class="small muted" style="text-align:center">حسابات البيت · نسخة ${APP_V}${IN_WV?` · تطبيق الأندرويد: ${{1:'1.1',2:'1.1',3:'2.0',4:'2.1',5:'2.2'}[apkVer()]||apkVer()}`:''}</p>`}
 const SQL=`-- حسابات البيت: جدول المزامنة
 create table if not exists public.hb_items (
   space text not null,
@@ -585,6 +586,7 @@ const A={
  csave(){const f=S.form;f.name=$('#cname').value.trim();f.desc=$('#cdesc').value.trim();if(!f.name){toast('اكتب الاسم');return}const order=f.id?f.order:Math.max(0,...list('cat').map(c=>c.order||0))+1;put('cat',f.id||uid('c'),{type:f.type,icon:f.icon,name:f.name,desc:f.desc,order,budget:f.budget||0,group:f.group||'ثاني',plan:f.plan||''});closeSheet();toast('تم الحفظ ✓');render()},
  cdel(){const n=entries().filter(e=>e.cat===S.form.id).length;confirmSheet(n?`تحذف الصنف؟ (الحركات القديمة الـ ${n} تبقى)`:'تحذف الصنف؟','cdelYes',S.form.id)},
  cdelYes(_,el){remove(el.dataset.id);closeSheet();render()},
+ tone(v){try{window.Android.setTone(v);window.Android.testTone(v)}catch(e){}render()},
  theme(v){DEV.theme=+v;saveDev();render()},
  pinSet(){showLock('set')},
  pinOff(){remove('set_pin');toast('انشال الرمز');render()},
@@ -619,6 +621,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
 const NATIVE=typeof window.Android!=='undefined';
 const IN_WV=/; wv\)/.test(navigator.userAgent)||NATIVE;
 function nativeCfg(){try{if(NATIVE&&window.Android.setConfig&&CFG)window.Android.setConfig(JSON.stringify({u:CFG.u,k:CFG.k,s:CFG.s,name:DEV.name||''}))}catch(e){}}
+function toneNow(){try{return window.Android.getTone()}catch(e){return 'bell'}}
 function nativeKick(){try{if(NATIVE&&window.Android.kick)setTimeout(()=>window.Android.kick(),2500)}catch(e){}}
 let APK_NEED=0,APK_URL='';
 function apkVer(){try{return NATIVE&&window.Android.apkVersion?+window.Android.apkVersion():(IN_WV?1:999)}catch(e){return 1}}
@@ -634,7 +637,7 @@ A.urgGo=()=>{const d=$('#urgpop');if(d)d.remove();A.go('list')};
 A.urgClose=()=>{const d=$('#urgpop');if(d)d.remove()};
 setInterval(()=>{checkUrgent();if(S.view==='list'&&!$('#sheet').classList.contains('open')&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))render()},30000);
 /* ---------- updates ---------- */
-const APP_V='2.6';
+const APP_V='2.7';
 async function checkUpdate(manual){if(location.protocol!=='https:'||/claude/.test(location.host))return;try{const j=await (await fetch('version.json?x='+Date.now(),{cache:'no-store'})).json();if(j.apk){APK_NEED=+j.apk;APK_URL=new URL(j.apkUrl||'hisabat.apk',location.href).href;if(IN_WV&&apkVer()<APK_NEED&&(S.view==='list'||S.view==='home'))render()}if(j.v&&j.v!==APP_V){showUpdate(j)}else if(manual)toast('عندك آخر نسخة ✓')}catch(e){if(manual)toast('ما اكو اتصال')}}
 function showUpdate(j){if($('#upd'))return;const d=document.createElement('div');d.id='upd';d.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);max-width:536px;margin:0 auto;background:var(--accent);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;z-index:70;box-shadow:0 10px 24px rgba(0,0,0,.25)';d.innerHTML=`<div style="flex:1"><b>نسخة جديدة ${esc(j.v)}</b><div class="small" style="opacity:.9">${esc(j.note||'تحسينات جديدة')}</div></div><button data-act="doUpdate" style="background:#fff;color:var(--accent);border-radius:12px;padding:9px 14px;font-weight:800">تحديث</button>`;document.body.appendChild(d)}
 A.doUpdate=async()=>{try{for(const k of await caches.keys())await caches.delete(k);const rs=navigator.serviceWorker?await navigator.serviceWorker.getRegistrations():[];for(const r of rs)await r.update()}catch(e){}location.reload()};
