@@ -180,7 +180,9 @@ nav.bottom button{position:relative}
  .fab:after{content:"حركة جديدة";font-weight:800;font-size:16px;color:#fff}
  .fab svg{width:22px;height:22px}
  .badge{position:static;margin-inline-start:auto}
- .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+ .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+ .chiprow{flex-wrap:wrap;overflow:visible}
+ #app *{min-width:0}
  .tiles{grid-template-columns:repeat(4,1fr)}
  .hero1 .big{font-size:46px}
  .sheet{left:50%;right:auto;bottom:auto;top:50%;width:640px;max-width:92vw;border-radius:24px;transform:translate(-50%,-40%) scale(.98);opacity:0;pointer-events:none;transition:all .2s;max-height:88vh}
